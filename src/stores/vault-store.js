@@ -1,6 +1,7 @@
 import ItemPileStore from "./item-pile-store.js";
 import { get, writable } from "svelte/store";
 import CONSTANTS from "../constants/constants.js";
+import { VAULT_GRID } from "../constants/vault.js";
 import { PileItem } from "./pile-item.js";
 import * as Utilities from "../helpers/utilities.js";
 import PrivateAPI from "../API/private-api.js";
@@ -137,8 +138,7 @@ export class VaultStore extends ItemPileStore {
 				...PileUtilities.getVaultGridData(this.actor, { flagData: pileData }), ...access,
 				canEditCurrencies: game.user.isGM,
 				fullAccess: game.user.isGM || Object.values(access).every(Boolean),
-				gridSize: 40,
-				gap: 4
+				...VAULT_GRID
 			}
 		})
 	}

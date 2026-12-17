@@ -12,6 +12,8 @@
 	import SETTINGS from "../../constants/settings.js";
 	import CustomCategoryInput from "../components/CustomCategoryInput.svelte";
 	import FilePicker from "../components/FilePicker.svelte";
+	import VaultImageEditor from "./VaultImageEditor.svelte";
+	import { findSimilarItemInCompendiumSync } from "../../helpers/compendium-utilities.js";
 	import SliderInput from "../components/SliderInput.svelte";
 	import * as Utilities from "../../helpers/utilities.js";
 
@@ -335,10 +337,10 @@
 								<i>{localize("ITEM-PILES.Applications.ItemEditor.VaultTab.GridHeight")}</i>
 							</div>
 							<div style="align-items: center;">
-								<input style="text-align: right;" type="number" placeholder="Enter a number..."
+								<input style="text-align: right;" type="number" min="1" required placeholder="Enter a number..."
 								       bind:value={itemFlagData.width}/>
 								<span style="flex: 0;">x</span>
-								<input type="number" placeholder="Enter a number..." bind:value={itemFlagData.height}/>
+								<input type="number" min="1" required placeholder="Enter a number..." bind:value={itemFlagData.height}/>
 							</div>
 						</div>
 					</div>
@@ -362,6 +364,8 @@
 							<FilePicker bind:value={itemFlagData.vaultImageFlipped} placeholder="path/image.png" type="imagevideo"/>
 						</div>
 					</div>
+
+					<VaultImageEditor bind:flags={itemFlagData} img={findSimilarItemInCompendiumSync(item)?.img ?? item.img}/>
 
 					<div class="form-group">
 						<label style="flex:4;">
@@ -397,7 +401,7 @@
 		</section>
 
 		<footer>
-			<button on:click|once={requestSubmit} type="button">
+			<button type="submit">
 				<i class="far fa-save"></i> {localize("ITEM-PILES.Applications.ItemEditor.Update")}
 			</button>
 			<button on:click|once={() => { application.close(); }} type="button">

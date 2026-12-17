@@ -1,4 +1,6 @@
 /** @module item_piles_constants */
+import { DEFAULT_IMAGE_TRANSFORM } from "./vault.js";
+
 const module_name = "item-piles";
 const module_path = `modules/${module_name}/`;
 const baseFlag = `flags.${module_name}`
@@ -91,6 +93,8 @@ const CONSTANTS = {
 		flipped: false,
 		vaultImage: "",
 		vaultImageFlipped: "",
+		vaultImageTransform: { ...DEFAULT_IMAGE_TRANSFORM },
+		vaultImageFlippedTransform: { ...DEFAULT_IMAGE_TRANSFORM },
 		canStack: "default"
 	},
 

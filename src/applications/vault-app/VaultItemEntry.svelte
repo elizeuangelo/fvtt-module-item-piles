@@ -1,6 +1,6 @@
 <script>
 
-	import CONSTANTS from "../../constants/constants.js";
+	import VaultImage from "./VaultImage.svelte";
 	import * as Helpers from "../../helpers/helpers.js";
 	import { getContext, onMount } from "svelte";
 	import { coordinate2size } from "../components/Grid/grid-utils.js";
@@ -20,32 +20,16 @@
 	const quantity = item.quantity;
 	const canStack = item.canStack;
 	const style = item.style;
-	const transform = entry.transform;
-	let containerStyle = "";
+	export let transform = entry.transform;
 
 	let element = false;
 
 	$: styling = Helpers.styleFromObject($style);
-	$: displayImage = ($flagData.flipped ? $flagData.vaultImageFlipped || $flagData.vaultImage : $flagData.vaultImage) || $img;
-	$: imageChanged($flagData, $transform);
+	$: width = coordinate2size($transform.w, gridData.gridSize, gridData.gap);
+	$: height = coordinate2size($transform.h, gridData.gridSize, gridData.gap);
 	$: {
 		$doc;
 		item.rendered(element);
-	}
-
-	function imageChanged(flagData, transform) {
-		if (!flagData.vaultImageFlipped) {
-			getImageDimensions(transform)
-		} else {
-			containerStyle = ""
-		}
-	}
-
-	function getImageDimensions(transform) {
-		let { w, h, flipped } = transform;
-		const width = coordinate2size(!flipped ? w : h, gridData.gridSize, gridData.gap);
-		const height = coordinate2size(!flipped ? h : w, gridData.gridSize, gridData.gap);
-		containerStyle = `transform: rotate(${flipped ? "90deg" : "0deg"}); min-width: ${width}px; max-width: ${width}px; min-height: ${height}px; max-height: ${height}px;`;
 	}
 
 	onMount(() => {
@@ -61,11 +45,7 @@
      on:mouseover={() => { item.mouseEnter(element) }}
      on:mouseleave={() => { item.mouseLeave(element) }}
 >
-	{#if displayImage}
-		<div class="grid-item-image-container" style={containerStyle}>
-			<img class="grid-item-image" src={displayImage}/>
-		</div>
-	{/if}
+	<VaultImage flags={$flagData} img={$img} {width} {height} flipped={$transform.flipped}/>
 	{#if styling}
 		<div class="grid-item-ghost" style={styling}></div>
 	{/if}
@@ -87,22 +67,6 @@
     align-items: center;
     overflow: hidden;
     border: 1px solid black;
-
-    .grid-item-image {
-      position: absolute;
-      flex-shrink: 0;
-      border: 0;
-      object-fit: cover;
-      width: 100%;
-      min-height: 100%;
-    }
-
-    .grid-item-image-container {
-      width: 100%;
-      height: 100%;
-      align-items: center;
-      display: flex;
-    }
 
     .grid-item-quantity {
       position: absolute;

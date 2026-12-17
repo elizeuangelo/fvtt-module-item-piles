@@ -207,6 +207,7 @@
 	function itemBeginDrag(event) {
 		const { x, y, item } = event.detail;
 		const { w, h } = item.item;
+		const customRotation = get(item.item.itemFlagData).vaultImageFlipped;
 		FloatingElement.create({
 			id: application.id,
 			x,
@@ -217,7 +218,7 @@
 				opacity: 0.7,
 			},
 			component: VaultItemEntry,
-			componentData: { entry: item },
+			componentData: { entry: item, transform: customRotation ? item.ghostTransform : item.transform },
 			context: { store }
 		})
 		Hooks.callAll(CONSTANTS.HOOKS.DRAG_DOCUMENT, {
@@ -295,6 +296,17 @@
 		if (!FloatingElement.id) return;
 		const item = event.detail.item.item;
 		const { flipped } = event.detail;
+		// A custom image is already oriented. Resize its frame around the same drag center.
+		if (get(item.itemFlagData).vaultImageFlipped) {
+			const width = coordinate2size(event.detail.w, gridData.gridSize, gridData.gap);
+			const height = coordinate2size(event.detail.h, gridData.gridSize, gridData.gap);
+			const offset = flipped === item.flipped ? 0 : (height - width) / 2;
+			FloatingElement.styleStore.update(style => ({
+				...style, width: width + "px", height: height + "px",
+				transform: `translate(${offset}px, ${-offset}px)`
+			}));
+			return;
+		}
 		const rotation = item.flipped ? (flipped ? "0deg" : "-90deg") : (flipped ? "90deg" : "0deg");
 		FloatingElement.styleStore.update(style => {
 			return foundry.utils.mergeObject(style, {
