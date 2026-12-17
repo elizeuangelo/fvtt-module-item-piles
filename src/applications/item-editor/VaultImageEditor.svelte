@@ -3,6 +3,7 @@
 	import { DEFAULT_IMAGE_TRANSFORM, VAULT_GRID } from "../../constants/vault.js";
 	import { coordinate2size } from "../components/Grid/grid-utils.js";
 	import VaultImage from "../vault-app/VaultImage.svelte";
+	import { getVaultArtwork } from "../vault-app/vault-artwork.js";
 
 	export let flags;
 	export let img;
@@ -21,13 +22,17 @@
 	const opposite = { top: "bottom", bottom: "top", left: "right", right: "left" };
 	let selected = false;
 	let drag;
+	let hovered = null;
+	let showHover = false;
 
 	$: cols = Math.max(1, flags.width || 1);
 	$: rows = Math.max(1, flags.height || 1);
 	$: scale = Math.min(2.5, 136 / pixels(Math.max(cols, rows)));
-	$: separate = !!flags.vaultImageFlipped;
-	$: key = separate && selected ? "vaultImageFlippedTransform" : "vaultImageTransform";
-	$: settings = flags[key];
+	$: hasHover = !!(flags.vaultImageHover || flags.vaultImageHoverFlipped);
+	$: if (!hasHover) showHover = false;
+	$: rotatedOnly = showHover && !flags.vaultImageHover;
+	$: separate = !!(showHover ? flags.vaultImageHoverFlipped : flags.vaultImageFlipped);
+	$: ({ key, settings } = getVaultArtwork(flags, rotatedOnly || selected, showHover));
 
 	function adjust(field, input, commit = false) {
 		const limit = opposite[field.key] ? 99 - settings[opposite[field.key]] : field.max;
@@ -38,11 +43,11 @@
 		// Let the GM type intermediate values (e.g. the first 1 of 100% zoom).
 		if (!commit && value !== entered) return;
 		if (commit) input.value = value;
-		flags[key][field.key] = value;
+		if (value !== settings[field.key]) flags[key] = { ...settings, [field.key]: value };
 	}
 
 	function turn(degrees) {
-		flags[key].rotation = (settings.rotation + degrees + 540) % 360 - 180;
+		flags[key] = { ...settings, rotation: (settings.rotation + degrees + 540) % 360 - 180 };
 	}
 
 	function startDrag(event, flipped) {
@@ -50,11 +55,10 @@
 		selected = flipped;
 		event.currentTarget.setPointerCapture(event.pointerId);
 		const rect = event.currentTarget.querySelector(".frame").getBoundingClientRect();
-		const target = flipped && separate ? "vaultImageFlippedTransform" : "vaultImageTransform";
+		const artwork = getVaultArtwork(flags, flipped, showHover);
 		drag = {
-			id: event.pointerId, target, rotated: flipped && !separate,
+			id: event.pointerId, artwork,
 			cx: event.clientX, cy: event.clientY, width: rect.width, height: rect.height,
-			x: flags[target].x, y: flags[target].y
 		};
 	}
 
@@ -64,19 +68,30 @@
 		const dy = (event.clientY - drag.cy) * 100 / drag.height;
 		// Map pointer movement back to normal coordinates for the automatic 90° preview.
 		const clamp = value => Math.max(-200, Math.min(200, Math.round(value)));
-		flags[drag.target].x = clamp(drag.x + (drag.rotated ? dy : dx));
-		flags[drag.target].y = clamp(drag.y + (drag.rotated ? -dx : dy));
+		const { key, settings, turn } = drag.artwork;
+		flags[key] = {
+			...settings,
+			x: clamp(settings.x + (turn ? dy : dx)),
+			y: clamp(settings.y + (turn ? -dx : dy))
+		};
 	}
 </script>
 
 <div class="framing">
+	{#if hasHover}
+		<div class="hover-options">
+			<label><input type="checkbox" bind:checked={showHover}/> {label("ShowHover")}</label>
+			<p>{label(showHover ? "EditHoverHint" : "HoverHint")}</p>
+		</div>
+	{/if}
 	<div class="previews">
-		{#each [false, true] as flipped (flipped)}
+		{#each rotatedOnly ? [true] : [false, true] as flipped (flipped)}
 			{@const w = flipped ? rows : cols}
 			{@const h = flipped ? cols : rows}
 			{@const width = pixels(w) * scale}
 			{@const height = pixels(h) * scale}
-			<button type="button" class="preview" aria-pressed={separate ? selected === flipped : undefined}
+			<button type="button" class="preview" aria-pressed={separate ? rotatedOnly || selected === flipped : undefined}
+			        on:mouseenter={() => hovered = flipped} on:mouseleave={() => hovered = null}
 			        on:click={() => selected = flipped}
 			        on:pointerdown={event => startDrag(event, flipped)}
 			        on:pointermove={pan} on:lostpointercapture={() => drag = null}>
@@ -85,13 +100,14 @@
 					<span class="frame" style:width="{width}px" style:height="{height}px"
 					      style:--pitch="{(VAULT_GRID.gridSize + VAULT_GRID.gap) * scale}px"
 					      style:--gap="{VAULT_GRID.gap * scale / 2}px">
-						<VaultImage {flags} {img} {width} {height} {flipped}/>
+						<VaultImage {flags} {img} {width} {height} {flipped}
+						            hovered={showHover || (!drag && hovered === flipped)}/>
 					</span>
 				</span>
 			</button>
 		{/each}
 	</div>
-	<p>{label(separate ? "CustomFrameHint" : "FrameHint")} {cols === rows ? label("SquareHint") : ""}</p>
+	<p>{#if !rotatedOnly}{label(separate ? "CustomFrameHint" : "FrameHint")}{/if} {cols === rows ? label("SquareHint") : ""}</p>
 	<div class="controls">
 		{#each sliders as field (field.key)}
 			<span>{label(field.name)}</span>
@@ -109,7 +125,7 @@
 					<button type="button" on:click={() => turn(45)}>+45°</button>
 				</div>
 			{:else}
-				<button type="button" on:click={() => flags[key] = { ...DEFAULT_IMAGE_TRANSFORM }}>
+				<button type="button" on:click={() => flags[key] = showHover ? null : { ...DEFAULT_IMAGE_TRANSFORM }}>
 					<i class="fas fa-undo"></i>{label("Reset")}
 				</button>
 			{/if}
@@ -141,6 +157,17 @@
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 6px;
 	}
+
+	.hover-options, .hover-options label {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.hover-options { margin-bottom: 6px; gap: 14px; }
+	.hover-options label { flex: none; cursor: pointer; }
+	.hover-options p { flex: 1; margin: 0; }
+	button.preview:only-child { grid-column: 1 / -1; }
 
 	button.preview {
 		display: grid;

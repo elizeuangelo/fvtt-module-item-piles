@@ -23,8 +23,10 @@
 	export let transform = entry.transform;
 
 	let element = false;
+	let hovered = false;
 
 	$: styling = Helpers.styleFromObject($style);
+	$: showQuantity = canStack && $quantity > 1;
 	$: width = coordinate2size($transform.w, gridData.gridSize, gridData.gap);
 	$: height = coordinate2size($transform.h, gridData.gridSize, gridData.gap);
 	$: {
@@ -40,16 +42,17 @@
 
 <div bind:this={element}
      class="grid-item"
+     role="img" aria-label={showQuantity ? `${$name} × ${$quantity}` : $name}
      data-fast-tooltip={$name} data-fast-tooltip-activation-speed="0"
      data-fast-tooltip-deactivation-speed="0"
-     on:mouseover={() => { item.mouseEnter(element) }}
-     on:mouseleave={() => { item.mouseLeave(element) }}
+     on:mouseenter={() => { hovered = true; item.mouseEnter(element); }}
+     on:mouseleave={() => { hovered = false; item.mouseLeave(element); }}
 >
-	<VaultImage flags={$flagData} img={$img} {width} {height} flipped={$transform.flipped}/>
+	<VaultImage flags={$flagData} img={$img} {width} {height} flipped={$transform.flipped} {hovered}/>
 	{#if styling}
 		<div class="grid-item-ghost" style={styling}></div>
 	{/if}
-	{#if canStack && $quantity > 1}
+	{#if showQuantity}
 		<span class="grid-item-quantity">{$quantity}</span>
 	{/if}
 </div>

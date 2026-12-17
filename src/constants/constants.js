@@ -93,8 +93,12 @@ const CONSTANTS = {
 		flipped: false,
 		vaultImage: "",
 		vaultImageFlipped: "",
+		vaultImageHover: "",
+		vaultImageHoverFlipped: "",
 		vaultImageTransform: { ...DEFAULT_IMAGE_TRANSFORM },
 		vaultImageFlippedTransform: { ...DEFAULT_IMAGE_TRANSFORM },
+		vaultImageHoverTransform: null,
+		vaultImageHoverFlippedTransform: null,
 		canStack: "default"
 	},
 

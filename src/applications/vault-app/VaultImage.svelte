@@ -1,18 +1,19 @@
 <script>
-	import { DEFAULT_IMAGE_TRANSFORM } from "../../constants/vault.js";
+	import { getVaultArtwork } from "./vault-artwork.js";
 
 	export let flags;
 	export let img;
 	export let width;
 	export let height;
 	export let flipped;
+	export let hovered = false;
 
 	let aspect = 1;
-	$: custom = flipped && flags.vaultImageFlipped;
-	$: src = custom || flags.vaultImage || img;
-	$: settings = (custom ? flags.vaultImageFlippedTransform : flags.vaultImageTransform) ?? DEFAULT_IMAGE_TRANSFORM;
-	// Rotate the entire framed result unless the GM supplied separate artwork.
-	$: turn = flipped && !custom;
+	let readyHover;
+	$: hoverSrc = (flipped && flags.vaultImageHoverFlipped) || flags.vaultImageHover;
+	$: artwork = getVaultArtwork(flags, flipped, hovered && hoverSrc && readyHover === hoverSrc);
+	$: src = artwork.src || img;
+	$: ({ settings, turn } = artwork);
 	$: frameWidth = turn ? height : width;
 	$: frameHeight = turn ? width : height;
 	$: fitHeight = aspect >= frameWidth / frameHeight;
@@ -31,6 +32,10 @@
 			     on:load={({ currentTarget }) => aspect = currentTarget.naturalWidth / currentTarget.naturalHeight}/>
 		</span>
 	</span>
+{/if}
+{#if hoverSrc}
+	<!-- Keep the regular image visible until the alternate file is available. -->
+	<img hidden src={hoverSrc} alt="" on:load={() => readyHover = hoverSrc}/>
 {/if}
 
 <style>

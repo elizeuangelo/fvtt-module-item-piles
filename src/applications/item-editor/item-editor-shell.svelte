@@ -55,6 +55,13 @@
 
 	let activeTab = "general";
 
+	const vaultImages = [
+		{ key: "vaultImage", label: "VaultImage" },
+		{ key: "vaultImageFlipped", label: "VaultImageRotated" },
+		{ key: "vaultImageHover", label: "VaultImageHover" },
+		{ key: "vaultImageHoverFlipped", label: "VaultImageHoverRotated" }
+	];
+
 </script>
 
 <svelte:options accessors={true}/>
@@ -345,25 +352,18 @@
 						</div>
 					</div>
 
-					<div class="form-group">
-						<label style="flex:4;">
-							{localize("ITEM-PILES.Applications.ItemEditor.VaultTab.VaultImage")}<br>
-							<p>{localize("ITEM-PILES.Applications.ItemEditor.VaultTab.VaultImageExplanation")}</p>
-						</label>
-						<div class="form-fields">
-							<FilePicker bind:value={itemFlagData.vaultImage} placeholder="path/image.png" type="imagevideo"/>
+					{#each vaultImages as field (field.key)}
+						{@const label = "ITEM-PILES.Applications.ItemEditor.VaultTab." + field.label}
+						<div class="form-group">
+							<div style="flex:4;">
+								{localize(label)}
+								<p>{localize(label + "Explanation")}</p>
+							</div>
+							<div class="form-fields">
+								<FilePicker bind:value={itemFlagData[field.key]} placeholder="path/image.png" type="imagevideo"/>
+							</div>
 						</div>
-					</div>
-
-					<div class="form-group">
-						<label style="flex:4;">
-							{localize("ITEM-PILES.Applications.ItemEditor.VaultTab.VaultImageRotated")}<br>
-							<p>{localize("ITEM-PILES.Applications.ItemEditor.VaultTab.VaultImageRotatedExplanation")}</p>
-						</label>
-						<div class="form-fields">
-							<FilePicker bind:value={itemFlagData.vaultImageFlipped} placeholder="path/image.png" type="imagevideo"/>
-						</div>
-					</div>
+					{/each}
 
 					<VaultImageEditor bind:flags={itemFlagData} img={findSimilarItemInCompendiumSync(item)?.img ?? item.img}/>
 
