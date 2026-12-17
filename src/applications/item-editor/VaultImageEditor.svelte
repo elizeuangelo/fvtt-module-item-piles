@@ -28,10 +28,13 @@
 	$: cols = Math.max(1, flags.width || 1);
 	$: rows = Math.max(1, flags.height || 1);
 	$: scale = Math.min(2.5, 136 / pixels(Math.max(cols, rows)));
-	$: hasHover = !!(flags.vaultImageHover || flags.vaultImageHoverFlipped);
+	$: canRotate = cols !== rows;
+	$: if (!canRotate) selected = false;
+	$: hasHover = !!(flags.vaultImageHover || (canRotate && flags.vaultImageHoverFlipped));
 	$: if (!hasHover) showHover = false;
 	$: rotatedOnly = showHover && !flags.vaultImageHover;
-	$: separate = !!(showHover ? flags.vaultImageHoverFlipped : flags.vaultImageFlipped);
+	$: orientations = !canRotate ? [false] : rotatedOnly ? [true] : [false, true];
+	$: separate = canRotate && !!(showHover ? flags.vaultImageHoverFlipped : flags.vaultImageFlipped);
 	$: ({ key, settings } = getVaultArtwork(flags, rotatedOnly || selected, showHover));
 
 	function adjust(field, input, commit = false) {
@@ -85,7 +88,7 @@
 		</div>
 	{/if}
 	<div class="previews">
-		{#each rotatedOnly ? [true] : [false, true] as flipped (flipped)}
+		{#each orientations as flipped (flipped)}
 			{@const w = flipped ? rows : cols}
 			{@const h = flipped ? cols : rows}
 			{@const width = pixels(w) * scale}
@@ -107,7 +110,13 @@
 			</button>
 		{/each}
 	</div>
-	<p>{#if !rotatedOnly}{label(separate ? "CustomFrameHint" : "FrameHint")}{/if} {cols === rows ? label("SquareHint") : ""}</p>
+	<p>
+		{#if !canRotate}
+			{label("SquareHint")}
+		{:else if !rotatedOnly}
+			{label(separate ? "CustomFrameHint" : "FrameHint")}
+		{/if}
+	</p>
 	<div class="controls">
 		{#each sliders as field (field.key)}
 			<span>{label(field.name)}</span>
